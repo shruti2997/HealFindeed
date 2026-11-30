@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}HealFindeed | Strategic Healthcare Investments{% endblock %}
+
+{% block content %}
+<section class="hero-banner mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-info text-dark mb-3 px-3 py-2">Regulated Healthcare Capital &amp; Advisory</span>
+            <h1 class="display-5 fw-bold mb-3">Investing in Tomorrow's Clinical &amp; MedTech Infrastructure</h1>
+            <p class="lead opacity-75 mb-4">
+                HealFindeed connects institutional and individual investors with verified hospital expansion funds,
+                diagnostic innovation portfolios, and intermediary-facilitated compliance workflows.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                <a href="{% url 'services' %}" class="btn btn-teal btn-lg px-4">
+                    Explore Investment Services <i class="fa-solid fa-arrow-right ms-2"></i>
+                </a>
+                {% if not hf_user %}
+                <a href="{% url 'auth' %}?tab=register" class="btn btn-outline-light btn-lg px-4">
+                    Create Account
+                </a>
+                {% else %}
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-light btn-lg px-4">
+                    Open {{ hf_role }} Dashboard
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <!-- <div class="col-lg-4">
+            <div class="bg-white text-dark p-4 rounded-4 shadow">
+                <h6 class="text-uppercase text-muted fw-bold small mb-3">Role-Based Ecosystem</h6>
+                <ul class="list-unstyled mb-0 small">
+                    <li class="mb-3">
+                        <strong class="text-danger"><i class="fa-solid fa-crown me-2"></i>Admin Controller:</strong>
+                        Full governance over investment funds, user accounts, audit trails, and compliance vault.
+                    </li>
+                    <li class="mb-3">
+                        <strong class="text-primary"><i class="fa-solid fa-handshake me-2"></i>Intermediary (Agent):</strong>
+                        Facilitates client portfolios, verifies KYC files, and accesses Admin &amp; Customer documents.
+                    </li>
+                    <li>
+                        <strong class="text-success"><i class="fa-solid fa-user-check me-2"></i>Customer Investor:</strong>
+                        Builds multi-fund healthcare portfolios, tracks returns, and uploads KYC/investment files.
+                    </li>
+                </ul>
+            </div>
+        </div> -->
+    </div>
+</section>
+
+<section class="row g-3 mb-5">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="text-muted small">Active Healthcare Funds</div>
+            <div class="fs-3 fw-bold text-dark mt-1">{{ stats.total_services }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="text-muted small">Managed Portfolios</div>
+            <div class="fs-3 fw-bold text-dark mt-1">{{ stats.total_portfolios }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="text-muted small">Capital Under Advisory</div>
+            <div class="fs-3 fw-bold text-success mt-1">&#8377;{{ stats.total_capital|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="text-muted small">Registered Investors</div>
+            <div class="fs-3 fw-bold text-primary mt-1">{{ stats.total_investors }}</div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Featured Healthcare Investment Mandates</h3>
+        <a href="{% url 'services' %}" class="text-decoration-none fw-semibold">View Full Catalog &rarr;</a>
+    </div>
+    <div class="row g-4">
+        {% for srv in featured_services %}
+        <div class="col-md-4">
+            <div class="hf-card p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-light text-dark border">{{ srv.service_code }}</span>
+                    <span class="badge bg-success-subtle text-success">{{ srv.expected_annual_return }}% Est. p.a.</span>
+                </div>
+                <h5 class="fw-bold">{{ srv.service_name }}</h5>
+                <p class="text-muted small flex-grow-1">{{ srv.summary }}</p>
+                <div class="border-top pt-2 mt-2 d-flex justify-content-between small">
+                    <span>Risk: <strong>{{ srv.risk_level }}</strong></span>
+                    <span>Min: <strong>&#8377;{{ srv.min_investment }}</strong></span>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-warning">
+                No services found in MySQL yet. Run <code>database/mysql_schema.sql</code> in MySQL Workbench to load the initial schema and seed records.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

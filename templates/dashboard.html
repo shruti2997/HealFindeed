@@ -1,0 +1,479 @@
+{% extends 'base.html' %}
+{% block title %}{{ hf_role }} Dashboard | HealFindeed{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <span class="badge badge-role-{{ hf_role|lower }} px-3 py-2 mb-1">{{ hf_role }} PORTAL</span>
+        <h2 class="fw-bold mb-0">Welcome, {{ hf_user.full_name }}</h2>
+        <p class="text-muted small mb-0">
+            Education: <strong>{{ hf_user.education }}</strong> &bull; Age: <strong>{{ hf_user.age }}</strong> &bull; City: <strong>{{ hf_user.city }}</strong>
+        </p>
+    </div>
+    <div class="text-end">
+        <div class="small text-muted">Active Scope Capital</div>
+        <div class="fs-4 fw-bold text-success">&#8377;{{ total_invested|floatformat:2 }}</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="hf-card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-id-card me-2 text-teal"></i>My Profile (MySQL Synced)</h5>
+            <form method="post" action="{% url 'update_profile' %}">
+                {% csrf_token %}
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Full Name</label>
+                    {{ profile_form.full_name }}
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Age</label>
+                        {{ profile_form.age }}
+                    </div>
+                    <div class="col-8">
+                        <label class="form-label small fw-semibold">Education</label>
+                        {{ profile_form.education }}
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Phone</label>
+                        {{ profile_form.phone }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">City</label>
+                        {{ profile_form.city }}
+                    </div>
+                </div>
+                {% if hf_role != 'ADMIN' and hf_role != 'AGENT' %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Focus / Specialization</label>
+                    {{ profile_form.specialization_or_goal }}
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-outline-dark btn-sm w-100 mt-2">Update Profile</button>
+            </form>
+        </div>
+
+        <div class="hf-card p-4">
+            <h5 class="fw-bold mb-1"><i class="fa-solid fa-cloud-arrow-up me-2 text-teal"></i>Upload Document</h5>
+            <p class="text-muted small mb-3">
+                {% if hf_role == 'AGENT' %}
+                    As an <strong>Intermediary (Agent)</strong>, you can upload briefs for your assigned customers and manage their compliance files.
+                {% elif hf_role == 'CUSTOMER' %}
+                    Upload KYC or portfolio documents (automatically accessible to your <strong>Agent</strong> and <strong>Admin</strong>).
+                {% else %}
+                    Upload regulatory advisories or audit reports across all roles.
+                {% endif %}
+            </p>
+            <form method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Document Title</label>
+                    {{ doc_form.document_title }}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Category</label>
+                    {{ doc_form.document_type }}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Linked Portfolio (Optional)</label>
+                    {{ doc_form.portfolio }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Select File</label>
+                    {{ doc_form.file_path }}
+                </div>
+                <button type="submit" class="btn btn-teal btn-sm w-100">Upload to Compliance Vault</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        {% if hf_role == 'AGENT' %}
+        <div class="hf-card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-users-viewfinder me-2 text-teal"></i>Assigned Customers &amp; Portfolio Status</h5>
+            <div class="mb-3">
+                <label for="assignedCustomerSelect" class="form-label small fw-semibold">Select Assigned Customer</label>
+                <select id="assignedCustomerSelect" class="form-select form-select-sm">
+                    <option value="">-- Choose an assigned customer --</option>
+                    {% for cust in assigned_customers %}
+                        <option value="{{ cust.customer_id }}">{{ cust.full_name }}</option>
+                    {% empty %}
+                        <option value="" disabled>No customers assigned to you</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="agentCustomerPortfolioView" class="border rounded p-3 bg-light">
+                <p class="text-muted small mb-0">Select a customer assigned to you to view their portfolio name, amount, and update status.</p>
+            </div>
+
+            {% for cust in assigned_customers %}
+            <template id="assigned-customer-tpl-{{ cust.customer_id }}">
+                <div class="mb-2 small">
+                    <strong>Customer Name:</strong> {{ cust.full_name }}
+                </div>
+                {% if cust.customer_portfolios.all %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle small mb-0 bg-white">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Portfolio Name</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pf in cust.customer_portfolios.all %}
+                            <tr>
+                                <td class="fw-semibold">{{ pf.portfolio_title }}</td>
+                                <td class="fw-bold text-success">&#8377;{{ pf.invested_amount }}</td>
+                                <td>
+                                    <form method="post" action="{% url 'update_customer_portfolio_status' pf.portfolio_id %}" class="d-flex gap-2 align-items-center m-0">
+                                        {% csrf_token %}
+                                        <select name="status" class="form-select form-select-sm w-auto">
+                                            <option value="Active" {% if pf.status == 'Active' %}selected{% endif %}>Active</option>
+                                            <option value="Under Review" {% if pf.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+                                            <option value="Closed" {% if pf.status == 'Closed' %}selected{% endif %}>Closed</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-teal btn-sm py-0 px-2">Update</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">No portfolios found for {{ cust.full_name }}.</p>
+                {% endif %}
+            </template>
+            {% endfor %}
+        </div>
+        {% elif hf_role != 'ADMIN' %}
+        <div class="hf-card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-briefcase-medical me-2 text-teal"></i>Create Investment Portfolio</h5>
+            <form method="post" action="{% url 'create_portfolio' %}">
+                {% csrf_token %}
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Portfolio Title</label>
+                        {{ portfolio_form.portfolio_title }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Amount (&#8377;)</label>
+                        {{ portfolio_form.invested_amount }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Status</label>
+                        {{ portfolio_form.status }}
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Customer Investor</label>
+                        {{ portfolio_form.customer }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Assigned Intermediary (Agent)</label>
+                        {{ portfolio_form.agent }}
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Select Healthcare Funds (M:N Junction Mapping)</label>
+                    <div class="border rounded p-2 bg-light small">
+                        {{ portfolio_form.selected_services }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    {{ portfolio_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-teal btn-sm">Save Portfolio</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="hf-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h5 class="fw-bold mb-0">Investment Portfolios ({{ portfolios|length }})</h5>
+                <form method="get" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Search portfolios...">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Customer</th>
+                            <th>Agent</th>
+                            <th>Funds (M:N)</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in portfolios %}
+                        <tr>
+                            <td class="fw-semibold">{{ p.portfolio_title }}</td>
+                            <td>{{ p.customer.full_name }}</td>
+                            <td>{{ p.agent.full_name|default:"Unassigned" }}</td>
+                            <td>
+                                {% for s in p.services.all %}
+                                    <span class="badge bg-light text-dark border">{{ s.service_code }}</span>
+                                {% endfor %}
+                            </td>
+                            <td class="fw-bold text-success">&#8377;{{ p.invested_amount }}</td>
+                            <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{% url 'edit_portfolio' p.portfolio_id %}" class="btn btn-outline-primary btn-sm py-0 px-2">Edit</a>
+                                    <form method="post" action="{% url 'delete_portfolio' p.portfolio_id %}" onsubmit="return confirm('Delete this portfolio from MySQL?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Del</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-3">No portfolios found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="hf-card p-4 mb-4">
+            <h5 class="fw-bold mb-1">Compliance &amp; Investment Document Vault</h5>
+            <p class="text-muted small mb-3">
+                Showing documents authorized for <strong>{{ hf_role }}</strong>
+                {% if hf_role == 'AGENT' %}(Showing only documents for customers assigned to you){% endif %}.
+            </p>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Document Title</th>
+                            <th>Uploaded By</th>
+                            <th>Role</th>
+                            <th>Status (AJAX)</th>
+                            <th>Download / Manage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in documents %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ d.document_title }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ d.document_type }}</div>
+                            </td>
+                            <td>{{ d.uploader_name|default:"System User" }}</td>
+                            <td><span class="badge badge-role-{{ d.uploader_role_name|lower }}">{{ d.uploader_role_name }}</span></td>
+                            <td>
+                                <span id="doc-status-{{ d.document_id }}" class="badge {% if d.verification_status == 'Verified' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                    {{ d.verification_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{% url 'download_document' d.document_id %}" class="btn btn-teal btn-sm py-0 px-2">
+                                        <i class="fa-solid fa-download"></i> Download
+                                    </a>
+                                    {% if hf_role == 'ADMIN' or hf_role == 'AGENT' %}
+                                    <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 ajax-verify-btn" data-doc-id="{{ d.document_id }}">
+                                        Verify
+                                    </button>
+                                    {% endif %}
+                                    {% if hf_role == 'ADMIN' or d.uploader_role_name == hf_role and d.uploader_id == hf_user.pk %}
+                                    <form method="post" action="{% url 'delete_document' d.document_id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Del</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No documents uploaded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if hf_role == 'ADMIN' %}
+        <div class="hf-card p-4 mb-4 border-danger">
+            <span class="badge bg-danger mb-2">ADMIN EXCLUSIVE CONTROL PANEL</span>
+            <h5 class="fw-bold mb-3">Fund Administration &amp; Intermediary / Customer Contacts</h5>
+
+            <h6 class="fw-bold small mb-2">Funds — Assigned Amount &amp; Status (MySQL `healthcare_services`)</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-sm table-bordered align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Fund Name</th>
+                            <th>Assigned Amount (&#8377;)</th>
+                            <th>Status</th>
+                            <th>Save</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in services %}
+                        <tr>
+                            <td class="fw-semibold">{{ s.service_code }}</td>
+                            <td>{{ s.service_name }}</td>
+                            <form method="post" action="{% url 'admin_update_fund' s.service_id %}">
+                                {% csrf_token %}
+                                <td>
+                                    <input type="number" step="0.01" name="min_investment" value="{{ s.min_investment }}" class="form-control form-control-sm" required>
+                                </td>
+                                <td>
+                                    <select name="fund_status" class="form-select form-select-sm">
+                                        <option value="Active" {% if s.fund_status == 'Active' %}selected{% endif %}>Active</option>
+                                        <option value="Under Review" {% if s.fund_status == 'Under Review' %}selected{% endif %}>Under Review</option>
+                                        <option value="Closed" {% if s.fund_status == 'Closed' %}selected{% endif %}>Closed</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <button type="submit" class="btn btn-danger btn-sm py-0 px-2">Update</button>
+                                </td>
+                            </form>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-2">No funds found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <form method="post" action="{% url 'create_service' %}" class="border rounded p-3 bg-light mb-4">
+                {% csrf_token %}
+                <h6 class="fw-bold small mb-2">Add New Healthcare Investment Service</h6>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-3">{{ service_form.service_code }}</div>
+                    <div class="col-md-5">{{ service_form.service_name }}</div>
+                    <div class="col-md-4">{{ service_form.category }}</div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">{{ service_form.risk_level }}</div>
+                    <div class="col-md-4">{{ service_form.min_investment }}</div>
+                    <div class="col-md-4">{{ service_form.expected_annual_return }}</div>
+                </div>
+                <div class="mb-2">{{ service_form.summary }}</div>
+                <button type="submit" class="btn btn-danger btn-sm">Add Service to MySQL</button>
+            </form>
+
+            <h6 class="fw-bold small mb-2">Intermediaries &amp; Customers — Contact Details (MySQL `agents` &amp; `customers`)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Email</th>
+                            <th>City</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in all_users %}
+                        <tr>
+                            <td>{{ u.pk }}</td>
+                            <td class="fw-semibold">{{ u.full_name }}</td>
+                            <td>
+                                {% if u.customer_id %}CUSTOMER{% elif u.agent_id %}AGENT{% else %}ADMIN{% endif %}
+                            </td>
+                            {% if u.customer_id or u.agent_id %}
+                            <form method="post" action="{% url 'admin_update_user_contact' u.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="role" value="{% if u.customer_id %}CUSTOMER{% else %}AGENT{% endif %}">
+                                <td>
+                                    <input type="email" name="email" value="{{ u.email }}" class="form-control form-control-sm" required>
+                                </td>
+                                <td>
+                                    <input type="text" name="city" value="{{ u.city }}" class="form-control form-control-sm" required>
+                                </td>
+                                <td>
+                                    <input type="text" name="phone" value="{{ u.phone }}" class="form-control form-control-sm">
+                                </td>
+                                <td>{% if u.is_active %}Active{% else %}Suspended{% endif %}</td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Save</button>
+                                        <button type="submit" formaction="{% url 'toggle_user_status' u.pk %}" class="btn btn-outline-dark btn-sm py-0 px-2">Toggle</button>
+                                        <button type="submit" formaction="{% url 'admin_delete_user' u.pk %}" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="return confirm('Permanently delete this user from MySQL?');">Del</button>
+                                    </div>
+                                </td>
+                            </form>
+                            {% else %}
+                            <td>{{ u.email }}</td>
+                            <td>{{ u.city }}</td>
+                            <td>{{ u.phone }}</td>
+                            <td>{% if u.is_active %}Active{% else %}Suspended{% endif %}</td>
+                            <td>
+                                <form method="post" action="{% url 'toggle_user_status' u.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="role" value="ADMIN">
+                                    <button type="submit" class="btn btn-outline-dark btn-sm py-0 px-2">Toggle</button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const custSelect = document.getElementById('assignedCustomerSelect');
+    const custPanel = document.getElementById('agentCustomerPortfolioView');
+    if (custSelect && custPanel) {
+        custSelect.addEventListener('change', () => {
+            const custId = custSelect.value;
+            if (!custId) {
+                custPanel.innerHTML = '<p class="text-muted small mb-0">Select a customer assigned to you to view their portfolio name, amount, and update status.</p>';
+                return;
+            }
+            const tpl = document.getElementById(`assigned-customer-tpl-${custId}`);
+            if (tpl) {
+                custPanel.innerHTML = '';
+                custPanel.appendChild(tpl.content.cloneNode(true));
+            }
+        });
+    }
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    document.querySelectorAll('.ajax-verify-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const docId = btn.dataset.docId;
+            const res = await fetch(`/api/documents/${docId}/verify/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const badge = document.getElementById(`doc-status-${docId}`);
+                badge.textContent = data.verification_status;
+                badge.className = `badge ${data.verification_status === 'Verified' ? 'bg-success' : 'bg-warning text-dark'}`;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

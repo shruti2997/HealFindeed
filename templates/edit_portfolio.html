@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Edit Portfolio | HealFindeed{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="hf-card p-4">
+            <h4 class="fw-bold mb-3">Update Investment Portfolio #{{ portfolio.portfolio_id }}</h4>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Portfolio Title</label>
+                    {{ form.portfolio_title }}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Customer</label>
+                        {{ form.customer }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Intermediary (Agent)</label>
+                        {{ form.agent }}
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Invested Amount (&#8377;)</label>
+                        {{ form.invested_amount }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Status</label>
+                        {{ form.status }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Allocated Healthcare Services (M:N)</label>
+                    <div class="border rounded p-2 bg-light">{{ form.selected_services }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Notes</label>
+                    {{ form.notes }}
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-teal">Save Changes to MySQL</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

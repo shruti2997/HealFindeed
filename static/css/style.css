@@ -1,0 +1,91 @@
+:root {
+    --hf-navy: #0b2545;
+    --hf-teal: #0d9488;
+    --hf-teal-dark: #0f766e;
+    --hf-mint: #ecfdf5;
+    --hf-bg: #f8fafc;
+    --hf-card: #ffffff;
+    --hf-border: #e2e8f0;
+    --hf-text: #1e293b;
+}
+
+body {
+    background-color: var(--hf-bg);
+    color: var(--hf-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.navbar-healfindeed {
+    background: linear-gradient(90deg, #0b2545 0%, #13315c 100%);
+    box-shadow: 0 2px 12px rgba(11, 37, 69, 0.14);
+}
+
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--hf-teal);
+    color: #fff;
+    font-weight: 700;
+}
+
+.hero-banner {
+    background: linear-gradient(135deg, #0b2545 0%, #134e4a 100%);
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 3.5rem 2.5rem;
+}
+
+.stat-card {
+    background: var(--hf-card);
+    border: 1px solid var(--hf-border);
+    border-radius: 14px;
+    padding: 1.4rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+}
+
+.hf-card {
+    background: var(--hf-card);
+    border: 1px solid var(--hf-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.btn-teal {
+    background-color: var(--hf-teal);
+    border-color: var(--hf-teal);
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.btn-teal:hover {
+    background-color: var(--hf-teal-dark);
+    border-color: var(--hf-teal-dark);
+    color: #ffffff;
+}
+
+.badge-role-admin {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.badge-role-agent {
+    background-color: #e0f2fe;
+    color: #075985;
+    border: 1px solid #bae6fd;
+}
+
+.badge-role-customer {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}

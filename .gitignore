@@ -1,0 +1,10 @@
+# Virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# Secrets & local environment/deployment files
+.env
+.vercel/

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Login & Registration | HealFindeed{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="hf-card p-4 p-md-5">
+            <ul class="nav nav-pills nav-fill mb-4" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link {% if active_tab == 'login' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#loginPane" type="button">
+                        <i class="fa-solid fa-right-to-bracket me-1"></i> Login
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link {% if active_tab == 'register' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#registerPane" type="button">
+                        <i class="fa-solid fa-user-plus me-1"></i> New Registration
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade {% if active_tab == 'login' %}show active{% endif %}" id="loginPane">
+                    <h4 class="fw-bold mb-3">Sign In to HealFindeed</h4>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="login">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Select Your Role</label>
+                            {{ login_form.role_choice }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            {{ login_form.email }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Password</label>
+                            {{ login_form.password }}
+                        </div>
+                        <button type="submit" class="btn btn-teal w-100 py-2">Access Workspace</button>
+                    </form>
+                    <div class="mt-4 p-3 bg-light rounded small">
+                        <strong>Seeded Demo Accounts (run <code>python manage.py reset_demo_passwords</code> first, Password: <code>Pass@123</code>):</strong>
+                        <ul class="mb-0 mt-1">
+                            <li><strong>Admin:</strong> <code>admin@healfindeed.com</code></li>
+                            <li><strong>Intermediary (Agent):</strong> <code>agent@healfindeed.com</code></li>
+                            <li><strong>Customer:</strong> <code>customer@healfindeed.com</code></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade {% if active_tab == 'register' %}show active{% endif %}" id="registerPane">
+                    <h4 class="fw-bold mb-1">Register New Profile</h4>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="register">
+                        {% if reg_form.errors %}
+                            <div class="alert alert-danger small">{{ reg_form.errors }}</div>
+                        {% endif %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Account Role</label>
+                                {{ reg_form.role_choice }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Full Name</label>
+                                {{ reg_form.full_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Email</label>
+                                {{ reg_form.email }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Password</label>
+                                {{ reg_form.password }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Age (18+)</label>
+                                {{ reg_form.age }}
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold">Education Qualification</label>
+                                {{ reg_form.education }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Phone Number</label>
+                                {{ reg_form.phone }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">City</label>
+                                {{ reg_form.city }}
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-teal w-100 py-2 mt-4"> Register </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
