@@ -286,7 +286,8 @@ def dashboard_view(request):
             customer=user
         )
         documents = ComplianceDocument.objects.select_related('portfolio').filter(
-            Q(uploader_role_name='CUSTOMER', uploader_id=user_pk) | Q(uploader_role_name='ADMIN')
+            uploader_role_name='CUSTOMER',
+            uploader_id=user_pk,
         )
         all_users = None
         services = HealthcareService.objects.filter(is_available=True)
@@ -584,10 +585,7 @@ def download_document_view(request, document_id):
         )
         is_own_doc = (doc.uploader_role_name == 'AGENT' and doc.uploader_id == user_pk)
         allowed = is_assigned_customer_doc or is_own_doc
-    elif role_name == 'CUSTOMER' and (
-        (doc.uploader_role_name == 'CUSTOMER' and doc.uploader_id == user_pk)
-        or doc.uploader_role_name == 'ADMIN'
-    ):
+    elif role_name == 'CUSTOMER' and doc.uploader_role_name == 'CUSTOMER' and doc.uploader_id == user_pk:
         allowed = True
 
     if not allowed:
@@ -772,6 +770,7 @@ def update_customer_portfolio_status_view(request, portfolio_id):
         f"Updated '{portfolio.portfolio_title}' ({portfolio.customer.full_name}) status to {new_status}."
     )
     return redirect('dashboard')
+
 
 @role_required(['ADMIN'])
 @require_POST
